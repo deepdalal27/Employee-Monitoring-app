@@ -46,19 +46,6 @@ function domainOf(url) {
   }
 }
 
-/** Strip the query string and fragment: keeps the page, drops tokens/search terms. */
-function cleanUrl(url) {
-  if (!url) return null;
-  let s = String(url).trim();
-  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'https://' + s;
-  try {
-    const u = new URL(s);
-    return `${u.protocol}//${u.host}${u.pathname}`.slice(0, 500);
-  } catch {
-    return null;
-  }
-}
-
 /** Browser window titles end with " - Google Chrome" etc.; drop that suffix. */
 function cleanTitle(title, app) {
   if (!title) return '';
@@ -70,4 +57,4 @@ function cleanTitle(title, app) {
   return t.slice(0, 300);
 }
 
-module.exports = { isBrowser, domainOf, cleanUrl, cleanTitle, normApp };
+module.exports = { isBrowser, domainOf, cleanTitle, normApp };

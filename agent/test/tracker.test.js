@@ -20,7 +20,7 @@ function rig(opts = {}) {
 }
 
 const EXCEL = { app: 'EXCEL', title: 'Book1.xlsx' };
-const CHROME = { app: 'chrome', title: 'GST Portal', url: 'https://services.gst.gov.in/x', domain: 'services.gst.gov.in' };
+const CHROME = { app: 'chrome', title: 'GST Portal', domain: 'services.gst.gov.in' };
 
 /** Run `seconds` one-second samples; idle() returns seconds-since-input for each step. */
 function run(tr, clock, seconds, { window = EXCEL, idleAt = () => 0, keys = 1 } = {}) {

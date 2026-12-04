@@ -24,6 +24,9 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const PORT = 8099;
 const BASE = `http://127.0.0.1:${PORT}`;
 const TRACK_SECONDS = Number(process.env.E2E_TRACK_SECONDS || 75);
+// Window captures go to a temp folder; E2E_SHOTS_DIR=docs/screenshots refreshes the README images.
+const SHOTS_DIR = path.resolve(ROOT, process.env.E2E_SHOTS_DIR || path.join(os.tmpdir(), 'workpulse-e2e-shots'));
+fs.mkdirSync(SHOTS_DIR, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function api(method, p, { body, cookie } = {}) {
@@ -76,13 +79,13 @@ async function api(method, p, { body, cookie } = {}) {
     await win.fill('#password', 'Employee123');
     await win.click('#login-btn');
     await win.waitForSelector('#view-consent:not([hidden])', { timeout: 15000 });
-    await win.screenshot({ path: path.join(ROOT, 'docs', 'screenshots', 'agent-consent.png') });
+    await win.screenshot({ path: path.join(SHOTS_DIR, 'agent-consent.png') });
     await win.click('#consent-btn');
     await win.waitForSelector('#view-main:not([hidden])');
     await win.waitForFunction(() => document.querySelector('#status-pill').textContent.match(/working|idle/i), null, { timeout: 15000 });
     console.log(`agent is tracking; waiting ${TRACK_SECONDS}s…`);
     await sleep(TRACK_SECONDS * 1000);
-    await win.screenshot({ path: path.join(ROOT, 'docs', 'screenshots', 'agent-main.png') });
+    await win.screenshot({ path: path.join(SHOTS_DIR, 'agent-main.png') });
 
     // Stop tracking via the UI: flushes everything held back and uploads.
     await win.click('#toggle');

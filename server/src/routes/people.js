@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Router } from 'express';
 import { z } from 'zod';
 import { h, HttpError, intParam } from '../lib/http.js';
@@ -37,7 +39,7 @@ const updateSchema = z
   })
   .partial();
 
-export function peopleRoutes({ db, auth, people, audit }) {
+export function peopleRoutes({ db, auth, people, audit, dataDir }) {
   const r = Router();
   r.use(auth.requireUser);
   const admin = auth.requireRole('admin');
@@ -172,7 +174,13 @@ export function peopleRoutes({ db, auth, people, audit }) {
       if (id === req.user.id) throw new HttpError(400, 'You cannot delete your own account');
       const u = db.prepare('SELECT email FROM users WHERE id = ?').get(id);
       if (!u) throw new HttpError(404, 'Employee not found');
+      // Erases everything about the person: their rows go by ON DELETE CASCADE,
+      // and their screenshot files are removed from disk here.
+      const files = db.prepare('SELECT file, thumb FROM screenshots WHERE user_id = ?').all(id);
       db.prepare('DELETE FROM users WHERE id = ?').run(id);
+      for (const row of files) {
+        for (const f of [row.file, row.thumb]) if (f) fs.rmSync(path.join(dataDir, f), { force: true });
+      }
       audit(req.user.id, 'user.deleted', `user:${id}`, { email: u.email });
       res.json({ ok: true });
     }),

@@ -184,6 +184,22 @@ function EmployeeModal({ user, onClose, onSaved }: { user: User | null; onClose:
     }
   }
 
+  async function erase() {
+    const typed = window.prompt(
+      `Permanently delete ${user!.name} and all of their data: time, attendance, leave, apps and screenshots? This cannot be undone.\n\nType their name to confirm.`,
+    );
+    if (typed === null) return;
+    if (typed.trim() !== user!.name) return setErr('The name did not match, so nothing was deleted.');
+    try {
+      await api(`/api/users/${user!.id}`, { method: 'DELETE' });
+      toast(`${user!.name} and their data were deleted`);
+      onSaved();
+      onClose();
+    } catch (e: any) {
+      setErr(e.message);
+    }
+  }
+
   return (
     <Modal
       wide
@@ -192,9 +208,16 @@ function EmployeeModal({ user, onClose, onSaved }: { user: User | null; onClose:
       footer={
         <>
           {user && !self && (
-            <button className={`btn ${user.status === 'disabled' ? 'secondary' : 'danger'} sm`} style={{ marginRight: 'auto' }} onClick={() => setStatus(user.status === 'disabled' ? 'active' : 'disabled')}>
-              {user.status === 'disabled' ? 'Re-enable' : 'Disable employee'}
-            </button>
+            <span className="filters" style={{ marginRight: 'auto', gap: 8 }}>
+              <button className={`btn ${user.status === 'disabled' ? 'secondary' : 'danger'} sm`} onClick={() => setStatus(user.status === 'disabled' ? 'active' : 'disabled')}>
+                {user.status === 'disabled' ? 'Re-enable' : 'Disable employee'}
+              </button>
+              {user.status === 'disabled' && (
+                <button className="btn danger sm" onClick={erase} title="Erase this person and all of their data">
+                  Delete permanently
+                </button>
+              )}
+            </span>
           )}
           <button className="btn ghost" onClick={onClose}>
             Cancel

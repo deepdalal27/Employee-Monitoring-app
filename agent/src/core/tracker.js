@@ -21,7 +21,7 @@ const HOLDBACK_MARGIN_S = 5;
 const DEFAULT_MAX_SEGMENT_S = 300;
 
 function windowKey(w) {
-  return w ? `${w.app}\u0000${w.title || ''}\u0000${w.url || ''}` : '';
+  return w ? `${w.app}\u0000${w.title || ''}\u0000${w.domain || w.url || ''}` : '';
 }
 
 class Tracker {

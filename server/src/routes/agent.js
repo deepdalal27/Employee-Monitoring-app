@@ -280,7 +280,7 @@ export function agentRoutes({ db, auth, settings, dataDir, log, loginLimiter }) 
             duration_s: Math.round((end - start) / 1000),
             app: g.app,
             title: s.track_titles ? g.title : null,
-            url: s.track_urls ? g.url : null,
+            url: null, // websites are kept as the site name only (privacy)
             domain,
           });
           accepted.segments++;

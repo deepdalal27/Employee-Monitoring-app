@@ -40,7 +40,7 @@ function render(s) {
       s.settings.screenshots_per_hour > 0
         ? `${s.settings.screenshots_per_hour} per hour${s.settings.blur_screenshots ? ' (blurred)' : ''}`
         : 'turned off';
-    $('consent-urls').textContent = s.settings.track_urls ? 'page address without search terms' : 'website addresses are not recorded';
+    $('consent-urls').textContent = s.settings.track_urls ? 'website name only, e.g. mail.google.com' : 'websites are not recorded';
     return;
   }
   show('main');

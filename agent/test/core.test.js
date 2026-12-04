@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { ScreenshotScheduler } = require('../src/core/scheduler.js');
 const { Outbox } = require('../src/core/queue.js');
-const { domainOf, cleanUrl, cleanTitle, isBrowser } = require('../src/core/url.js');
+const { domainOf, cleanTitle, isBrowser } = require('../src/core/url.js');
 
 test('scheduler: exactly N screenshots per clock hour at unpredictable times', () => {
   for (const perHour of [12, 6, 4, 1, 30]) {
@@ -65,7 +65,7 @@ test('url helpers', () => {
   assert.equal(domainOf('services.gst.gov.in/services/login'), 'services.gst.gov.in');
   assert.equal(domainOf('how to file gst'), null);
   assert.equal(domainOf('chrome://settings'), null);
-  assert.equal(cleanUrl('https://mail.google.com/mail/u/0/?token=secret#inbox'), 'https://mail.google.com/mail/u/0/');
+  assert.equal(domainOf('https://mail.google.com/mail/u/0/?token=secret#inbox'), 'mail.google.com');
   assert.equal(cleanTitle('GST Portal - Google Chrome', 'chrome'), 'GST Portal');
   assert.equal(isBrowser('MSEDGE.EXE'), true);
   assert.equal(isBrowser('EXCEL'), false);

@@ -1,6 +1,8 @@
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
+import fs from 'node:fs';
+import path from 'node:path';
 import { makeServer, browser, setupAdmin, createEmployee, agentLogin, ist, minutesBetween, segmentsBetween, uid, ADMIN } from './helpers.js';
 
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7), Buffer.from([0xff, 0xd9])]);
@@ -195,6 +197,15 @@ describe('attendance, reports and productivity', () => {
     assert.equal(r.body.hourly[13].idle_s, 30 * 60);
   });
 
+  test('websites are stored as the site name only', async () => {
+    const rows = srv.db.prepare("SELECT url, domain FROM app_segments WHERE user_id = ? AND app = 'chrome.exe'").all(emp.id);
+    assert.ok(rows.length > 0);
+    for (const r of rows) {
+      assert.equal(r.url, null);
+      assert.equal(r.domain, 'youtube.com');
+    }
+  });
+
   test('CSV exports escape spreadsheet formulas', async () => {
     await admin.patch(`/api/users/${emp.id}`).send({ name: '=HYPERLINK("x")' }).expect(200);
     const r = await admin.get(`/api/reports/summary?from=${DAY}&to=${DAY}&format=csv`).expect(200);
@@ -310,6 +321,22 @@ describe('screenshots', () => {
     await empB.get(`/api/screenshots/${id}/thumb`).expect(200);
     await empB.delete(`/api/screenshots/${id}`).expect(403);
     await admin.delete(`/api/screenshots/${id}`).expect(200);
+  });
+
+  test('deleting an employee erases their data and screenshot files', async () => {
+    const other = await createEmployee(admin, { name: 'Leaving Soon' });
+    const otherAgent = await agentLogin(srv.app, other);
+    const id = uid('shot');
+    await otherAgent.post('/api/agent/screenshots').field('meta', meta(id)).attach('image', JPEG, 'a.jpg').attach('thumb', JPEG, 't.jpg').expect(200);
+    const row = srv.db.prepare('SELECT file, thumb FROM screenshots WHERE id = ?').get(id);
+    const files = [row.file, row.thumb].map((f) => path.join(srv.dataDir, f));
+    for (const f of files) assert.ok(fs.existsSync(f));
+    await admin.delete(`/api/users/${other.id}`).expect(200);
+    for (const f of files) assert.equal(fs.existsSync(f), false);
+    for (const t of ['screenshots', 'devices', 'activity_minutes', 'app_segments']) {
+      assert.equal(srv.db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE user_id = ?`).get(other.id).n, 0);
+    }
+    await otherAgent.post('/api/agent/heartbeat').send({}).expect(401);
   });
 
   test('non-images are refused', async () => {

@@ -21,7 +21,7 @@ const { ScreenshotScheduler } = require('./core/scheduler');
 const { Outbox } = require('./core/queue');
 const { Store } = require('./core/store');
 const { Api, Uploader } = require('./core/sync');
-const { domainOf, cleanUrl, cleanTitle, isBrowser } = require('./core/url');
+const { domainOf, cleanTitle, isBrowser } = require('./core/url');
 const { createActiveWindowProvider } = require('./providers/active-window');
 const { startInputCounter, takeInputCounts, stopInputCounter } = require('./providers/input');
 const { captureAllScreens } = require('./providers/screenshot');
@@ -163,12 +163,12 @@ async function pollWindowLoop() {
   try {
     const w = await windowProvider.get(s.track_urls);
     if (w) {
-      const url = s.track_urls && isBrowser(w.app) ? cleanUrl(w.url) : null;
+      // Only the site name leaves this computer, never the page address.
+      const domain = s.track_urls && isBrowser(w.app) ? domainOf(w.url) : null;
       currentWindow = {
         app: w.app,
         title: s.track_titles ? cleanTitle(w.title, w.app) : null,
-        url,
-        domain: url ? domainOf(url) : null,
+        domain,
       };
     } else currentWindow = null;
   } catch (e) {

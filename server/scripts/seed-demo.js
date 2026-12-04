@@ -17,7 +17,8 @@ import { createApp, consoleLogger } from '../src/app.js';
 import { addDays, eachDate, today, weekday, zonedTimeToUtc } from '../src/lib/time.js';
 
 const TZ = 'Asia/Kolkata';
-const DAYS = Number(process.env.SEED_DAYS || 35);
+// At least two weeks: the planned leave, absence and corrections need past working days.
+const DAYS = Math.max(14, Number(process.env.SEED_DAYS || 35));
 const SHOT_DAYS = Number(process.env.SEED_SCREENSHOT_DAYS || 2);
 const ADMIN = {
   name: 'Demo Admin',
@@ -284,7 +285,7 @@ function simulateDay(p, date, nowMs, opts = {}) {
       minutes.push({ minute: m, tracked_s: tracked, idle_s: idle, input_s: input, keys: input * int(1, 3), mouse: input * int(4, 20) });
       // app segments: switch every few minutes (never while idle), at most 5 min long like the agent
       if ((b - segStart >= segLen && !idle) || b - segStart >= 5 * 60_000 || b >= end) {
-        segments.push({ id: uid(), start_ms: segStart, end_ms: b, app: seg.app, title: seg.title, url: seg.domain ? `https://${seg.domain}/` : null, domain: seg.domain });
+        segments.push({ id: uid(), start_ms: segStart, end_ms: b, app: seg.app, title: seg.title, domain: seg.domain });
         segStart = b;
         if (rnd() < 0.55) {
           seg = pick(MIX[p.mix]);

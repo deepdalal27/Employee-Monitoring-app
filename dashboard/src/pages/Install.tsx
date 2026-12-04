@@ -85,7 +85,7 @@ export function Install() {
               <div>
                 <b>macOS only: allow permissions</b>
                 <p className="muted small" style={{ margin: '4px 0 0' }}>
-                  System Settings → Privacy &amp; Security → allow WorkPulse under <i>Screen Recording</i> (for screenshots) and <i>Accessibility</i> (for app and website names). Then quit and reopen WorkPulse.
+                  System Settings → Privacy &amp; Security → allow WorkPulse under <i>Screen Recording</i> (for screenshots) and <i>Accessibility</i> (for window titles). When macOS asks whether WorkPulse may control the browser, allow it (for website names). Then quit and reopen WorkPulse.
                 </p>
               </div>
             </li>
