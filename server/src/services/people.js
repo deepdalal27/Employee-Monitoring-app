@@ -4,7 +4,7 @@ export const ONLINE_WINDOW_MS = 3 * 60_000;
 
 export function createPeople({ db, auth }) {
   /** Users visible to the caller, with team name. Disabled users excluded unless asked. */
-  function list(caller, { teamId, userId, includeDisabled = false } = {}) {
+  function list(caller, { teamId, userId, includeDisabled = false, trackedOnly = false } = {}) {
     const ids = auth.visibleUserIds(caller);
     const where = [];
     const args = [];
@@ -13,6 +13,7 @@ export function createPeople({ db, auth }) {
       args.push(...ids);
     }
     if (!includeDisabled) where.push("u.status = 'active'");
+    if (trackedOnly) where.push('u.tracking_enabled = 1');
     if (teamId) {
       where.push('u.team_id = ?');
       args.push(teamId);
@@ -37,7 +38,10 @@ export function createPeople({ db, auth }) {
     const userId = query.user_id ? Number(query.user_id) : undefined;
     const teamId = query.team_id ? Number(query.team_id) : undefined;
     if (userId) auth.assertCanSee(caller, userId);
-    const users = list(caller, { userId, teamId, includeDisabled: !!userId });
+    // Reports cover people whose computers are tracked; dashboard-only accounts (owner,
+    // HR) would otherwise show up as absent every day. Asking for one person by id
+    // always works.
+    const users = list(caller, { userId, teamId, includeDisabled: !!userId, trackedOnly: !userId });
     if (userId && !users.length) throw new HttpError(404, 'Employee not found');
     return users;
   }

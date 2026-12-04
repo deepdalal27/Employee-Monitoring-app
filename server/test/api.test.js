@@ -320,3 +320,80 @@ describe('screenshots', () => {
       .expect(400);
   });
 });
+
+describe('today and who is reported on', () => {
+  let srv, admin, emp, agent;
+  before(async () => {
+    srv = makeServer();
+    admin = await setupAdmin(srv.app);
+    emp = await createEmployee(admin, { name: 'Kabir Rao' });
+    agent = await agentLogin(srv.app, emp);
+  });
+  after(() => srv.cleanup());
+
+  test('a day still in progress is "present", not "half day"', async (t) => {
+    const now = Date.now();
+    const dayStart = ist(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now), '00:00');
+    if (now - dayStart < 15 * 60_000) return t.skip('too early in the IST day to have 10 tracked minutes');
+    // Office ends at 23:59, so the day is open; 10 minutes worked is above a 6-minute half day.
+    await admin.patch('/api/settings').send({ work_end: '23:59', half_day_hours: 0.1, full_day_hours: 8, working_days: [0, 1, 2, 3, 4, 5, 6] }).expect(200);
+    const start = now - 12 * 60_000;
+    await agent.post('/api/agent/ingest').send({ batch_id: uid('b'), sent_at: now, minutes: minutesBetween(start, now - 60_000) }).expect(200);
+    const res = await admin.get(`/api/me/today`).expect(200); // admin's own: untouched
+    assert.equal(res.body.attendance.worked_s, 0);
+    const att = await admin.get(`/api/attendance?user_id=${emp.id}&from=${res.body.date}&to=${res.body.date}`).expect(200);
+    assert.equal(att.body.records[0].status, 'present');
+  });
+
+  test('accounts with tracking off are left out of reports, but can be opened by id', async () => {
+    const me = await admin.get('/api/auth/me').expect(200);
+    await admin.patch(`/api/users/${me.body.user.id}`).send({ tracking_enabled: false }).expect(200);
+    const ov = await admin.get('/api/dashboard/overview').expect(200);
+    assert.deepEqual(
+      ov.body.live.map((l) => l.user_id),
+      [emp.id],
+    );
+    assert.equal(ov.body.kpis.employees, 1);
+    const one = await admin.get(`/api/attendance?user_id=${me.body.user.id}`).expect(200);
+    assert.equal(one.body.users.length, 1);
+    // The people list still shows everyone.
+    const users = await admin.get('/api/users').expect(200);
+    assert.equal(users.body.users.length, 2);
+  });
+});
+
+describe('team-specific productivity rules', () => {
+  test('the same site counts as productive for one team and neutral for another', async () => {
+    const srv = makeServer();
+    try {
+      const admin = await setupAdmin(srv.app);
+      const sales = (await admin.post('/api/teams').send({ name: 'Sales' }).expect(201)).body.id;
+      const ops = (await admin.post('/api/teams').send({ name: 'Ops' }).expect(201)).body.id;
+      const a = await createEmployee(admin, { name: 'Sales Person', team_id: sales });
+      const b = await createEmployee(admin, { name: 'Ops Person', team_id: ops });
+      await admin.post('/api/rules').send({ match_type: 'domain', pattern: 'linkedin.com', category: 'productive', team_id: sales }).expect(201);
+      for (const [emp, mins] of [
+        [a, 60],
+        [b, 30],
+      ]) {
+        const ag = await agentLogin(srv.app, emp);
+        const start = ist(DAY, '10:00');
+        const end = start + mins * 60_000;
+        await ag
+          .post('/api/agent/ingest')
+          .send({ batch_id: uid('b'), sent_at: Date.now(), minutes: minutesBetween(start, end), segments: segmentsBetween(start, end, { app: 'chrome', title: 'LinkedIn', domain: 'linkedin.com' }) })
+          .expect(200);
+      }
+      const rep = await admin.get(`/api/reports/apps?from=${DAY}&to=${DAY}`).expect(200);
+      const li = rep.body.rows.find((r) => r.domain === 'linkedin.com');
+      assert.equal(li.seconds, 5400);
+      assert.equal(li.mixed, true);
+      assert.deepEqual(li.split, { productive: 3600, neutral: 1800, unproductive: 0 });
+      const ov = await admin.get(`/api/dashboard/overview?date=${DAY}`).expect(200);
+      assert.equal(ov.body.kpis.productivity.productive, 3600);
+      assert.equal(ov.body.kpis.productivity.neutral, 1800);
+    } finally {
+      srv.cleanup();
+    }
+  });
+});

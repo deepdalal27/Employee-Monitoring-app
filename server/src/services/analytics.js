@@ -240,6 +240,9 @@ export function createAnalytics({ db, settings }) {
     const endMin = hhmmToMinutes(s.work_end);
     const fullS = s.full_day_hours * 3600;
     const halfS = s.half_day_hours * 3600;
+    // Today is provisional until an hour after office end: someone who has started
+    // work is "present" rather than "half day" just because the day isn't over yet.
+    const todayOpen = localMinuteOfDay(Date.now(), s.timezone) < endMin + 60;
 
     const records = [];
     for (const u of users) {
@@ -262,8 +265,8 @@ export function createAnalytics({ db, settings }) {
         else if (d > nowDate) status = leave?.half ? 'leave' : 'upcoming';
         else if (leave?.half) status = basis >= halfS ? 'half_day' : 'leave';
         else if (basis >= fullS) status = 'present';
+        else if (d === nowDate && todayOpen && basis > 0) status = 'present'; // day in progress
         else if (basis >= halfS) status = 'half_day';
-        else if (d === nowDate && basis > 0) status = 'present'; // day in progress
         else status = 'absent';
 
         const ov = overrides.get(k);
@@ -445,16 +448,23 @@ export function createAnalytics({ db, settings }) {
         app: r.app,
         domain: r.domain,
         sample_title: r.sample_title,
-        category: cat,
         seconds: 0,
+        // Team-specific rules can put the same site in different categories for
+        // different people, so time is split by category per person, not per row.
+        split: { productive: 0, neutral: 0, unproductive: 0 },
         users: new Set(),
       };
       cur.seconds += r.seconds;
+      cur.split[cat] += r.seconds;
       cur.users.add(r.user_id);
       merged.set(key, cur);
     }
     return [...merged.values()]
-      .map((r) => ({ ...r, users: r.users.size }))
+      .map((r) => {
+        const cats = Object.entries(r.split).filter(([, v]) => v > 0);
+        const category = cats.sort((a, b) => b[1] - a[1])[0]?.[0] || 'neutral';
+        return { ...r, category, mixed: cats.length > 1, users: r.users.size };
+      })
       .sort((a, b) => b.seconds - a.seconds);
   }
 

@@ -40,7 +40,7 @@ export function dataRoutes({ db, auth, people, analytics, settings, dataDir, aud
       const hourly = analytics.hourly(ids, date);
 
       const prodTotals = { productive: 0, unproductive: 0, neutral: 0 };
-      for (const a of apps) prodTotals[a.category] += a.seconds;
+      for (const a of apps) for (const c of Object.keys(prodTotals)) prodTotals[c] += a.split[c];
 
       const counts = { present: 0, half_day: 0, absent: 0, leave: 0, holiday: 0, weekend: 0, upcoming: 0, not_joined: 0, late: 0 };
       let worked = 0;
@@ -84,8 +84,8 @@ export function dataRoutes({ db, auth, people, analytics, settings, dataDir, aud
         if (l.presence.state === 'idle') alerts.push({ type: 'idle_now', user_id: l.user_id, name: l.name, at: l.presence.last_seen });
         if (l.status === 'absent' && date === today(tz())) alerts.push({ type: 'not_started', user_id: l.user_id, name: l.name });
       }
-      const unprod = apps.filter((a) => a.category === 'unproductive').slice(0, 3);
-      for (const a of unprod) if (a.seconds > 1800) alerts.push({ type: 'unproductive_site', name: a.name, value: a.seconds });
+      const unprod = apps.filter((a) => a.split.unproductive > 1800).sort((a, b) => b.split.unproductive - a.split.unproductive).slice(0, 3);
+      for (const a of unprod) alerts.push({ type: 'unproductive_site', name: a.name, value: a.split.unproductive });
 
       res.json({
         date,
@@ -229,8 +229,10 @@ export function dataRoutes({ db, auth, people, analytics, settings, dataDir, aud
         return sendCsv(res, `apps_${from}_${to}.csv`, rows, [
           { label: 'Type', key: 'kind' },
           { label: 'Name', key: 'name' },
-          { label: 'Category', key: 'category' },
+          { label: 'Category', value: (x) => (x.mixed ? `${x.category} (varies by team)` : x.category) },
           { label: 'Hours', value: (x) => fmtHours(x.seconds) },
+          { label: 'Productive hours', value: (x) => fmtHours(x.split.productive) },
+          { label: 'Unproductive hours', value: (x) => fmtHours(x.split.unproductive) },
           { label: 'Employees', key: 'users' },
         ]);
       }
