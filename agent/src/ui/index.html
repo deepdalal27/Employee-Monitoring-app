@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'" />
+    <title>FinDeependence WorkPulse</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="band">
+      <img class="logo" src="logo.png" alt="FinDeependence" />
+      <div>
+        <div class="kicker">FinDeependence</div>
+        <h1>WorkPulse</h1>
+      </div>
+    </header>
+
+    <!-- Sign in -->
+    <main id="view-login" class="view" hidden>
+      <h2>Sign in</h2>
+      <p class="muted">Use the email and password your admin gave you.</p>
+      <form id="login-form" autocomplete="on">
+        <label>Server address<input id="server" type="url" placeholder="https://workpulse.yourcompany.com" required /></label>
+        <label>Work email<input id="email" type="email" autocomplete="username" required /></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required /></label>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button id="login-btn" class="btn primary" type="submit">Sign in</button>
+      </form>
+    </main>
+
+    <!-- Notice shown once, before anything is recorded -->
+    <main id="view-consent" class="view" hidden>
+      <h2>Before you start</h2>
+      <p><b id="company-name">Your company</b> uses WorkPulse to record work time on this computer while tracking is on.</p>
+      <ul class="facts">
+        <li><b>Recorded:</b> start/stop times, active and idle time, the app and website in front (<span id="consent-urls">page address without search terms</span>), and how many keys/clicks per minute.</li>
+        <li><b>Screenshots:</b> <span id="consent-shots">12 per hour</span> at random moments, of all screens.</li>
+        <li><b>Never recorded:</b> what you type, passwords, messages, your camera or microphone.</li>
+        <li><b>Paused automatically</b> when the screen is locked or the PC sleeps.</li>
+        <li>You can see everything recorded about you in the dashboard.</li>
+      </ul>
+      <button id="consent-btn" class="btn primary">I understand, continue</button>
+    </main>
+
+    <!-- Main -->
+    <main id="view-main" class="view" hidden>
+      <div class="who">
+        <div>
+          <div class="name" id="user-name"></div>
+          <div class="muted small" id="user-email"></div>
+        </div>
+        <span id="status-pill" class="pill">—</span>
+      </div>
+
+      <section class="today">
+        <div class="kicker">Worked today</div>
+        <div class="big" id="worked">0h 00m</div>
+        <div class="row3">
+          <div><span class="kicker">Idle</span><b id="idle">0h 00m</b></div>
+          <div><span class="kicker">Activity</span><b id="activity">0%</b></div>
+          <div><span class="kicker">Session</span><b id="session">—</b></div>
+        </div>
+      </section>
+
+      <section class="now" id="now-block">
+        <span class="kicker">Now</span>
+        <div id="now-app" class="ellipsis">—</div>
+      </section>
+
+      <button id="toggle" class="btn primary big-btn">Start tracking</button>
+      <p id="pause-note" class="muted small center" hidden>Your admin has turned off pausing.</p>
+
+      <section class="sync">
+        <div><span class="dot" id="sync-dot"></span><span id="sync-text">All data uploaded</span></div>
+        <div class="muted small" id="shot-text"></div>
+      </section>
+      <p id="main-error" class="error" role="alert" hidden></p>
+
+      <footer class="links">
+        <button class="link" id="dash-btn">Open dashboard</button>
+        <button class="link" id="logout-btn">Sign out</button>
+      </footer>
+    </main>
+
+    <div class="version" id="version"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

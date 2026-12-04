@@ -1,0 +1,30 @@
+{
+  "name": "findeependence-workpulse",
+  "productName": "FinDeependence WorkPulse",
+  "version": "1.0.0",
+  "description": "FinDeependence WorkPulse desktop agent: time, activity and screenshot tracking for office computers.",
+  "main": "src/main.js",
+  "author": "FinDeependence",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux --publish never",
+    "e2e": "node test-e2e/run.js"
+  },
+  "devDependencies": {
+    "electron": "^37.10.3",
+    "electron-builder": "^26.18.0"
+  },
+  "optionalDependencies": {
+    "uiohook-napi": "^1.5.5"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "homepage": "https://github.com/deepdalal27/Employee-Monitoring-app"
+}
