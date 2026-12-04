@@ -1,0 +1,8 @@
+# Caddy obtains and renews a Let's Encrypt certificate for this name automatically.
+{$WORKPULSE_DOMAIN:localhost} {
+	encode gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy workpulse:8080
+}
