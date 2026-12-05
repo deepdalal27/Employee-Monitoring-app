@@ -9,6 +9,9 @@ files:
   - build/*.png
   - config.json
   - package.json
+# uiohook-napi is an N-API module with prebuilt binaries for every OS and
+# architecture we ship, so it never needs compiling for Electron.
+npmRebuild: false
 asarUnpack:
   - src/providers/win-foreground.ps1
   - node_modules/uiohook-napi/**/*

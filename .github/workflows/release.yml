@@ -46,7 +46,13 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
       - name: Build installer
-        run: npx electron-builder ${{ matrix.target }} --publish never
+        run: |
+          # Unset secrets are passed as empty strings; electron-builder would
+          # read an empty CSC_LINK as a path, so drop them.
+          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            [ -n "${!v}" ] || unset "$v"
+          done
+          npx electron-builder ${{ matrix.target }} --publish never
         env:
           # Code signing is optional: add these repository secrets to sign.
           # Windows: CSC_LINK (base64 .pfx) + CSC_KEY_PASSWORD.
