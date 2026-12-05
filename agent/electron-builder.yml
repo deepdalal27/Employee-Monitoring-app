@@ -1,0 +1,62 @@
+appId: com.findeependence.workpulse
+productName: FinDeependence WorkPulse
+copyright: Copyright © FinDeependence
+directories:
+  output: release
+  buildResources: build
+files:
+  - src/**/*
+  - build/*.png
+  - config.json
+  - package.json
+asarUnpack:
+  - src/providers/win-foreground.ps1
+  - node_modules/uiohook-napi/**/*
+extraMetadata:
+  main: src/main.js
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  artifactName: WorkPulse-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: true
+  allowElevation: true
+  allowToChangeInstallationDirectory: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: FinDeependence WorkPulse
+  runAfterFinish: true
+
+mac:
+  # Separate Intel and Apple Silicon builds (the optional native input module
+  # ships per-arch binaries); the zip is what auto-update downloads.
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+    - target: zip
+      arch: [x64, arm64]
+  category: public.app-category.business
+  icon: build/icon.png
+  artifactName: WorkPulse-${version}-mac-${arch}.${ext}
+  hardenedRuntime: true
+  extendInfo:
+    LSUIElement: true
+    NSAppleEventsUsageDescription: WorkPulse reads the address of the browser tab in front to report which website is in use.
+    NSScreenCaptureUsageDescription: WorkPulse takes periodic work screenshots, as set by your company admin.
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Office
+  icon: build/icon.png
+  artifactName: WorkPulse-${version}-linux-${arch}.${ext}
+  maintainer: FinDeependence
+
+publish:
+  - provider: generic
+    url: https://example.invalid/downloads

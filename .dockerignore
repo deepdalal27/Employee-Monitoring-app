@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/release
+**/data
+**/data-demo
+**/*.db*
+**/.env
+**/.env.*
+.git
+.github
+agent
+docs
+brand
+**/*.log

@@ -1,0 +1,45 @@
+# Production-style deployment with automatic HTTPS (Caddy + Let's Encrypt).
+#
+#   1. Point a DNS name (e.g. workpulse.example.com) at this machine.
+#   2. Set WORKPULSE_DOMAIN in a .env file next to this file.
+#   3. docker compose up -d
+#
+# For a quick trial on your own network without HTTPS:
+#   docker compose up -d workpulse   →  http://<this-machine>:8080
+
+services:
+  workpulse:
+    build: .
+    image: workpulse-server:local
+    restart: unless-stopped
+    environment:
+      # Cookies are only sent over HTTPS once this is behind Caddy.
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      LOG_LEVEL: info
+    volumes:
+      - workpulse-data:/data
+    ports:
+      - "${WORKPULSE_PORT:-8080}:8080"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    profiles: ["https"]
+    depends_on: [workpulse]
+    environment:
+      # Your DNS name, from .env. If unset, Caddy serves https://localhost with a
+      # self-signed certificate, which is only useful for testing.
+      WORKPULSE_DOMAIN: ${WORKPULSE_DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  workpulse-data:
+  caddy-data:
+  caddy-config:
